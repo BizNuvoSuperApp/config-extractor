@@ -12,7 +12,7 @@ repositories {
 
 dependencies {
     implementation("info.picocli:picocli:4.7.7")
-    implementation("org.yaml:snakeyaml:2.5")
+    implementation("org.yaml:snakeyaml:2.6")
 }
 
 java {

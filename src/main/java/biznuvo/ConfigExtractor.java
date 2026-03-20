@@ -5,10 +5,7 @@ import picocli.CommandLine;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayDeque;
-import java.util.List;
-import java.util.Map;
-import java.util.Properties;
+import java.util.*;
 import java.util.concurrent.Callable;
 
 @CommandLine.Command(name = "config-extractor", mixinStandardHelpOptions = true, description = "Extracts configuration from a yaml and property files")
@@ -60,8 +57,8 @@ public class ConfigExtractor implements Callable<Integer> {
         }
     }
 
-    private Object getValueAtPath(final Object object, final String path) {
-        if (object == null || path == null || path.isEmpty()) {
+    private Object getValueAtPath(final Object mapOrObject, final String path) {
+        if (mapOrObject == null || path == null || path.isEmpty()) {
             return null;
         }
 
@@ -69,19 +66,37 @@ public class ConfigExtractor implements Callable<Integer> {
         final var keys = path.split("\\.");
         final var pathKeys = new ArrayDeque<>(List.of(keys));
 
-        Object current = object;
+        var current = mapOrObject;
 
         while (!pathKeys.isEmpty()) {
             final var key = pathKeys.removeFirst();
 
             if (current instanceof Map<?, ?> map) {
-                current = map.get(key);
+                current = getValueFromMap(map, key);
             } else {
                 return null;
             }
         }
 
         return current;
+    }
+
+    private Object getValueFromMap(Map<?,?> map, Object key) {
+        final var flatKey = createFlatKey(key);
+
+        for (final var entry : map.entrySet()) {
+            if (flatKey.equals(createFlatKey(entry.getKey()))) {
+                return entry.getValue();
+            }
+        }
+
+        return null;
+    }
+
+    private Object createFlatKey(final Object key) {
+        var result = key.toString().toLowerCase();
+        result = result.replaceAll("[-_]", "");
+        return result;
     }
 
     public static void main(String[] args) {
